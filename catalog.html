@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Joseraven01 Catalogue creator</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-serif { font-family: 'Playfair Display', serif; }
+        
+        /* A4 Paper Dimensions */
+        .a4-page {
+            width: 210mm;
+            height: 297mm; /* Fixed height is crucial */
+            background: white;
+            margin: 0 auto 40px auto;
+            padding: 12mm 15mm; /* Reduced top/bottom padding */
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; /* Strict overflow control */
+        }
+
+        /* Print Settings */
+        @media print {
+            @page {
+                margin: 0;
+                size: A4; 
+            }
+            html, body {
+                background: white;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100%;
+                height: 100%;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print { display: none !important; }
+            
+            #catalog-container {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+            }
+            
+            .a4-page {
+                margin: 0 !important;
+                width: 210mm !important;
+                height: 297mm !important;
+                box-shadow: none !important;
+                page-break-after: always !important;
+                break-after: page !important;
+                padding: 12mm 15mm !important;
+                border: none !important;
+            }
+
+            .a4-page:last-child {
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+            }
+        }
+
+        /* Input Styling */
+        .editable-input {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid transparent;
+            width: 100%;
+            text-align: center;
+            outline: none;
+            transition: all 0.2s;
+        }
+        .editable-input:hover { border-bottom: 1px solid #cbd5e1; }
+        .editable-input:focus { border-bottom: 1px solid #eab308; }
+        @media print {
+            .editable-input::placeholder { color: transparent; }
+            .editable-input { border-bottom: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 pb-20">
+
+    <!-- === CONTROL BAR === -->
+    <div class="no-print sticky top-0 z-50 bg-slate-900 text-white p-4 shadow-xl border-b border-slate-700">
+        <div class="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            <div>
+                <h1 class="text-xl font-bold flex items-center gap-2 tracking-wide font-serif">
+                    <i data-lucide="book-open" class="text-yellow-500"></i> Catalog Creator
+                </h1>
+                <p class="text-xs text-slate-400 mt-1">1. Add Photos (Auto-paginates 9 items/page) &rarr; 2. Print</p>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <button onclick="addNewPage()" class="px-3 py-2 bg-slate-800 border border-slate-700 hover:bg-slate-700 rounded-md flex items-center gap-2 text-sm font-medium transition-colors">
+                    <i data-lucide="plus" size="16"></i> New Page
+                </button>
+                
+                <button onclick="document.getElementById('imageInput').click()" class="px-3 py-2 bg-blue-600 hover:bg-blue-500 rounded-md flex items-center gap-2 text-sm font-bold shadow-lg transition-colors">
+                    <i data-lucide="upload" size="16"></i> Add Photos
+                </button>
+                
+                <button onclick="triggerPrint()" class="px-6 py-2 bg-yellow-600 hover:bg-yellow-500 text-white rounded-md flex items-center gap-2 text-sm font-bold shadow-lg transition-colors">
+                    <i data-lucide="printer" size="16"></i> Print PDF
+                </button>
+                
+                <input type="file" id="imageInput" multiple accept="image/*" class="hidden" onchange="handleImageUpload(this)">
+            </div>
+        </div>
+    </div>
+
+    <!-- === CATALOG AREA === -->
+    <div id="catalog-container" class="mt-8 w-full flex flex-col items-center gap-8"></div>
+
+    <script>
+        // --- DATA STATE ---
+        let companyName = 'Ultimate Ceramics Ltd';
+        let companyContact = 'Contact Us | +254 726 328 450';
+        let pages = [{ id: 1, title: 'Signature Collection', items: [] }];
+        let activePageId = 1;
+        const ITEMS_PER_PAGE = 9; // Strict limit for 3x3 Grid
+
+        // --- RENDER LOGIC ---
+        function render() {
+            const container = document.getElementById('catalog-container');
+            container.innerHTML = ''; 
+
+            pages.forEach((page, index) => {
+                const isActive = page.id === activePageId;
+                const pageDiv = document.createElement('div');
+                pageDiv.className = `a4-page ${isActive ? 'ring-4 ring-yellow-500/20' : ''}`;
+                
+                pageDiv.onclick = () => { 
+                    if (activePageId !== page.id) {
+                        activePageId = page.id; 
+                        render(); 
+                    }
+                };
+
+                // --- HEADER ---
+                let html = `
+                    <div class="flex flex-col items-center mb-6 shrink-0">
+                        <input value="${companyName}" onclick="event.stopPropagation()" oninput="companyName=this.value" class="editable-input text-3xl font-serif font-bold tracking-[0.2em] text-slate-900 uppercase" placeholder="COMPANY NAME">
+                        <div class="w-12 h-1 bg-yellow-500 my-2"></div>
+                        <input value="${companyContact}" onclick="event.stopPropagation()" oninput="companyContact=this.value" class="editable-input text-[10px] font-medium tracking-widest text-slate-500 uppercase" placeholder="CONTACT INFO">
+                    </div>
+
+                    <div class="mb-4 flex items-end justify-between border-b border-slate-200 pb-1 shrink-0">
+                        <div class="flex-1">
+                            <input value="${page.title}" onclick="event.stopPropagation()" oninput="updatePageTitle(${page.id}, this.value)" class="editable-input text-left text-xl font-serif text-slate-800 font-medium" placeholder="Collection Name">
+                        </div>
+                        <span class="text-[10px] font-serif text-slate-400 no-print">PAGE ${index + 1}</span>
+                    </div>
+                `;
+
+                // --- SMART LAYOUT ---
+                // We split items into "Full Rows" (Grid) and "Remainder Rows" (Flex Centered)
+                const totalItems = page.items.length;
+                const remainder = totalItems % 3;
+                const fullRowsCount = Math.floor(totalItems / 3) * 3;
+                
+                const gridItems = page.items.slice(0, fullRowsCount);
+                const flexItems = page.items.slice(fullRowsCount);
+
+                // DESIGN FIX: If the page feels "sparse" (6 items or fewer), center the content vertically.
+                // This balances the white space above and below.
+                const isSparsePage = totalItems > 0 && totalItems <= 6;
+                const alignmentClass = isSparsePage ? 'justify-center' : '';
+
+                html += `<div class="flex-1 w-full flex flex-col ${alignmentClass}">`; // Wrapper
+                
+                if (totalItems === 0) {
+                     html += `
+                        <div class="h-full border border-dashed border-slate-200 bg-slate-50/50 rounded-sm flex flex-col items-center justify-center text-slate-400 no-print">
+                            <i data-lucide="image" class="w-12 h-12 mb-4 opacity-20"></i>
+                            <p class="font-serif text-lg text-slate-500">Add Collection Photos</p>
+                            <p class="text-xs mt-2 text-slate-400">Upload up to 9 photos per page</p>
+                        </div>
+                    `;
+                } else {
+                    // 1. Render Full Rows (Grid)
+                    if (gridItems.length > 0) {
+                        html += `<div class="grid grid-cols-3 gap-x-6 gap-y-6 ${flexItems.length > 0 ? 'mb-6' : ''}">`;
+                        gridItems.forEach(item => {
+                            html += renderItemCard(item, page.id);
+                        });
+                        html += `</div>`;
+                    }
+
+                    // 2. Render Remainder (Flex Centered)
+                    if (flexItems.length > 0) {
+                        // This width calc ensures flex items are exact same size as grid items
+                        // gap-6 is 1.5rem (24px). Formula: (100% - 2*gap) / 3
+                        const itemStyle = `style="width: calc((100% - 3rem) / 3)"`;
+                        
+                        html += `<div class="flex flex-wrap gap-6 justify-center">`;
+                        flexItems.forEach(item => {
+                            html += renderItemCard(item, page.id, itemStyle);
+                        });
+                        html += `</div>`;
+                    }
+                }
+                html += `</div>`; // End wrapper
+
+                // --- FOOTER ---
+                html += `<div class="mt-auto pt-2 border-t border-slate-100 flex justify-between items-center text-[9px] text-slate-400 tracking-widest uppercase shrink-0"><span>${companyName} Collection</span><span>Page ${index + 1}</span></div>`;
+
+                pageDiv.innerHTML = html;
+                container.appendChild(pageDiv);
+            });
+
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        // --- HELPER: ITEM CARD HTML ---
+        function renderItemCard(item, pageId, styleString = '') {
+            return `
+                <div class="relative group break-inside-avoid flex flex-col" ${styleString}>
+                    <button onclick="deleteItem(${pageId}, '${item.id}', event)" class="absolute -top-2 -right-2 bg-white text-red-500 border border-red-100 p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity no-print z-10 shadow-md hover:bg-red-50" title="Remove Item"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+                    
+                    <div class="aspect-square bg-white border border-slate-100 flex items-center justify-center overflow-hidden mb-2 shadow-sm p-2">
+                        <img src="${item.url}" class="w-full h-full object-contain">
+                    </div>
+                    
+                    <div class="text-center mt-auto">
+                        <input value="${item.code}" onclick="event.stopPropagation()" oninput="updateItem(${pageId}, '${item.id}', 'code', this.value)" class="editable-input font-bold text-slate-900 text-xs tracking-wider uppercase py-0.5" placeholder="CODE">
+                        <input value="${item.desc}" onclick="event.stopPropagation()" oninput="updateItem(${pageId}, '${item.id}', 'desc', this.value)" class="editable-input text-[9px] text-slate-500 italic py-0.5" placeholder="Description">
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- FUNCTIONS ---
+        function triggerPrint() {
+            window.focus(); 
+            window.print();
+        }
+
+        function handleImageUpload(input) {
+            const files = Array.from(input.files);
+            if (!files.length) return;
+            
+            let newItems = files.map(file => ({
+                id: Math.random().toString(36).substr(2, 9),
+                url: URL.createObjectURL(file),
+                code: file.name.replace(/\.[^/.]+$/, "").toUpperCase(),
+                desc: ''
+            }));
+            
+            let pageIndex = pages.findIndex(p => p.id === activePageId);
+            if (pageIndex === -1) pageIndex = pages.length - 1; 
+            
+            while(newItems.length > 0) {
+                let page = pages[pageIndex];
+                let spaceLeft = ITEMS_PER_PAGE - page.items.length;
+                
+                if (spaceLeft > 0) {
+                    let chunk = newItems.splice(0, spaceLeft);
+                    page.items = [...page.items, ...chunk];
+                } else {
+                    const newId = Date.now() + Math.random();
+                    pages.push({ id: newId, title: page.title, items: [] });
+                    pageIndex++; 
+                }
+            }
+            
+            activePageId = pages[pageIndex].id;
+            render();
+            input.value = '';
+        }
+
+        function updatePageTitle(id, val) { pages.find(p => p.id === id).title = val; }
+        function updateItem(pid, iid, field, val) { pages.find(p => p.id === pid).items.find(i => i.id === iid)[field] = val; }
+        function deleteItem(pid, iid, e) { e.stopPropagation(); pages.find(p => p.id === pid).items = pages.find(p => p.id === pid).items.filter(i => i.id !== iid); render(); }
+        function addNewPage() { 
+            const newId = Date.now(); 
+            pages.push({ id: newId, title: 'New Series', items: [] }); 
+            activePageId = newId; 
+            render(); 
+            setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 100);
+        }
+
+        // Start
+        render();
+    </script>
+</body>
+</html>
